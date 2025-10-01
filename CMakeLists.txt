@@ -1,29 +1,43 @@
 cmake_minimum_required(VERSION 3.10)
-project(matrixifier)
+project(matrixifier_opencl)
 
-# Set C++ standard
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-# Find OpenCV and all required components, including freetype
+# Find OpenCL
+find_package(OpenCL REQUIRED)
+
+# Find OpenCV and required components
 find_package(OpenCV REQUIRED COMPONENTS core highgui imgproc videoio freetype)
 
-# Find Threads for the multi-threaded version
-find_package(Threads REQUIRED)
-
+message(STATUS "OpenCL libraries found: ${OpenCL_LIBRARIES}")
+message(STATUS "OpenCL include dir: ${OpenCL_INCLUDE_DIRS}")
 message(STATUS "OpenCV libraries found: ${OpenCV_LIBS}")
 
-include_directories(${OpenCV_INCLUDE_DIRS})
-
-add_executable(matrixifier main.cpp)
-
-# This command will copy the Fonts directory to the build directory after the executable is built.
-add_custom_command(TARGET matrixifier POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy_directory
-    "${CMAKE_CURRENT_SOURCE_DIR}/Fonts"
-    "$<TARGET_FILE_DIR:matrixifier>/Fonts"
-    COMMENT "Copying Fonts directory to build directory..."
+include_directories(
+    ${OpenCV_INCLUDE_DIRS}
+    ${OpenCL_INCLUDE_DIRS}
 )
 
-# Link against OpenCV and Threads
-target_link_libraries(matrixifier ${OpenCV_LIBS} Threads::Threads)
+add_executable(matrixifier_opencl main_opencl.cpp)
+
+# This command copies Fonts and the kernel file to the build directory
+add_custom_command(TARGET matrixifier_opencl POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+    "${CMAKE_CURRENT_SOURCE_DIR}/Fonts"
+    "$<TARGET_FILE_DIR:matrixifier_opencl>/Fonts"
+    COMMENT "Copying Fonts directory..."
+)
+add_custom_command(TARGET matrixifier_opencl POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy
+    "${CMAKE_CURRENT_SOURCE_DIR}/ascii_kernel.cl"
+    "$<TARGET_FILE_DIR:matrixifier_opencl>/ascii_kernel.cl"
+    COMMENT "Copying OpenCL kernel..."
+)
+
+
+# Link against OpenCV and OpenCL
+target_link_libraries(matrixifier_opencl 
+    ${OpenCV_LIBS} 
+    ${OpenCL_LIBRARIES}
+)
